@@ -1,33 +1,95 @@
 "use client";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Pagination } from "swiper/modules";
+import { Autoplay, Navigation, Pagination, A11y } from "swiper/modules";
+import React, { useEffect, useState } from "react";
 
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 
-export default function Page() {
-  return (
+
+const logos = [ "/logos/react.svg", "/logos/node.svg", "/logos/python.svg", "/logos/figma.svg", "/logos/js.svg", "/logos/ai.svg", "/logos/ps.svg", "/logos/html.svg", "/logos/css.svg", ];
+const statsData = [ { value: 320, label: "پروژه موفق داخلی و بین‌المللی" }, { value: 55, label: "محصولات تولید شده" }, { value: 400, label: "اعضای خانواده ما" }, ]; function Counter({ target }) { const [count, setCount] = useState(0); useEffect(() => { const duration = 1500; const steps = 60; const stepValue = target / steps; let current = 0; let frame = 0; const interval = setInterval(() => { frame++; current += stepValue; if (frame >= steps) { setCount(target); clearInterval(interval); } else { setCount(Math.floor(current)); } }, duration / steps); return () => clearInterval(interval); }, [target]); return <span>{count}</span>; }
+  export default function Page() {
+return (
     <main dir="rtl" className="main">
   {/* --- SINGLE CIRCULAR TEXT SECTION --- */}
 <section className="circular-text-section">
+
+  {/* متن چرخان — بدون هیچ تغییری */}
   <div className="circle-container">
     <div className="rotating-text-box">
-      {/* متن خود را اینجا بنویسید */}
-      {" WEBCORE STUDIO • CREATIVE AGENCY • FUTURE TECH • ".split("").map((char, i) => (
-        <span
-          key={i}
-          className="circle-char"
-          style={{
-            transform: `rotate(${i * 8.5}deg)`, /* تنظیم فاصله حروف */
-          }}
-        >
-          {char}
-        </span>
-      ))}
+      {" WEBCORE STUDIO • CREATIVE AGENCY • FUTURE TECH • "
+        .split("")
+        .map((char, i) => (
+          <span
+            key={i}
+            className="circle-char"
+            style={{ transform: `rotate(${i * 8.5}deg)` }}
+          >
+            {char}
+          </span>
+        ))}
     </div>
   </div>
+
+  {/* اسلایدر لوگوها */}
+  <div className="tech-slider">
+    <Swiper
+      modules={[Autoplay, Navigation, Pagination, A11y]}
+      navigation={false}   // برای این اسلایدر غیرفعال
+      pagination={false}   // برای این اسلایدر غیرفعال
+      loop={true}
+      slidesPerView={5}
+      spaceBetween={20}
+      autoplay={{
+        delay: 0,
+        disableOnInteraction: false,
+      }}
+      speed={4000}
+      onSwiper={(swiper) => {
+        swiper.el.addEventListener("mouseenter", () => swiper.autoplay.stop());
+        swiper.el.addEventListener("mouseleave", () => swiper.autoplay.start());
+      }}
+    >
+      {logos.map((logo, i) => (
+        <SwiperSlide key={i}>
+          <div className="logo-card">
+            <img src={logo} alt="logo" />
+          </div>
+        </SwiperSlide>
+      ))}
+    </Swiper>
+  </div>
+
 </section>
+
+<section className="stats-section">
+      <div className="stats-inner">
+        {/* سمت راست: متن + دکمه */}
+        <div className="stats-right">
+          <h2 className="stats-title">درباره خانواده وب‌کور</h2>
+          <p className="stats-text">
+            شرکت تخصصی توسعه نرم افزارهای شبکه رمز ارز و مالی. ما فقط همکار نیستیم،
+            ما یک خانواده هستیم و در کنار هم رشد می‌کنیم.
+          </p>
+          <button className="stats-button">همکاری با ما</button>
+        </div>
+
+        {/* سمت چپ: اعداد */}
+        <div className="stats-left">
+          {statsData.map((item, index) => (
+            <div className="stat-item" key={index}>
+              <div className="stat-value">
+                +<Counter target={item.value} />
+              </div>
+              <div className="stat-label">{item.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
       {/* --- HERO SECTION --- */}
       <section className="hero">
 
@@ -640,6 +702,176 @@ export default function Page() {
   display: inline-block;
 }
 
+
+
+
+
+.circular-text-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 50px;
+  padding: 60px 0;
+}
+
+/* کارت‌های کوچک‌تر */
+.logo-card {
+  width: 60px;
+  height: 60px;
+  background: #111;
+  border-radius: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+  transition: 0.3s;
+}
+
+.logo-card img {
+  width: 70%;
+  opacity: 0.8;
+  transition: 0.3s;
+}
+
+.logo-card:hover img {
+  opacity: 1;
+}
+
+/* اسلایدر */
+.tech-slider {
+  width: 100%;
+  max-width: 1300px;
+}
+/*سکشن (StatsSection */
+.stats-section {
+  width: 100%;
+  background: #0b0c10;
+  padding: 3rem 0;
+  direction: rtl;
+}
+
+.stats-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  gap: 3rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* سمت راست: متن + دکمه */
+.stats-right {
+  flex: 1;
+  min-width: 260px;
+  color: #ffffff;
+}
+
+.stats-title {
+  font-size: 1.6rem;
+  margin-bottom: 1rem;
+}
+
+.stats-text {
+  font-size: 0.95rem;
+  line-height: 1.9;
+  color: #d0d0d0;
+  margin-bottom: 1.5rem;
+}
+
+.stats-button {
+  position: relative;
+  width: 144px;
+  height: 36px;
+  background: #00d8ff;
+  color: #0b0c10;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* مهم: برای دیده شدن لایه‌ی پشتی نباید hidden باشد */
+  overflow: visible; 
+  z-index: 1;
+}
+
+.stats-button span {
+  /* متن دکمه */
+  z-index: 2;
+}
+
+.stats-button::after {
+  content: "";
+  position: absolute;
+  /* تراز کردن دقیق در مرکز دکمه */
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  
+  border-radius: 999px;
+  border: 1px solid rgba(0, 216, 255, 0.6);
+  background: transparent;
+  
+  /* لایه پشت دکمه قرار بگیرد */
+  z-index: -1; 
+  opacity: 0;
+  
+  /* فقط چرخش حول مرکز */
+  transform: rotate(0deg);
+  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.stats-button:hover::after {
+  opacity: 1;
+  /* مقدار چرخش را اینجا تنظیم کنید (مثلاً 8 درجه) */
+  transform: rotate(10deg); 
+}
+
+
+
+/* سمت چپ: اعداد */
+.stats-left { display: grid;
+ grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem; }
+
+.stat-item:nth-child(2) { border-right: 1px solid rgba(255,255,255,0.15); border-left: 1px solid rgba(255,255,255,0.15); padding: 0 20px; /* کمی فاصله از خط‌ها */ }
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #00d8ff;
+  margin-bottom: 0.3rem;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: #d0d0d0;
+  white-space: normal;      /* مطمئن بشه می‌تونه بره خط بعد */
+}
+
+/* ریسپانسیو ساده */
+@media (max-width: 768px) {
+  .stats-inner {
+    flex-direction: column;
+  }
+  .stats-left {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 @keyframes spinSmooth {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -656,6 +888,7 @@ export default function Page() {
     font-size: 13px;
   }
 }
+
      
       `}</style>
     </main>
