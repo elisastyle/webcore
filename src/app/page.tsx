@@ -2,6 +2,8 @@
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation, Pagination, A11y } from "swiper/modules";
 import React, { useEffect, useState } from "react";
+import myimage from "./11.svg";
+import logoFile from "./logo.svg";
 
 import "swiper/css";
 import "swiper/css/navigation";
@@ -13,25 +15,70 @@ const statsData = [ { value: 320, label: "پروژه موفق داخلی و بی
   export default function Page() {
 return (
     <main dir="rtl" className="main">
+      <nav className="navbar-container">
+  <div className="navbar-rect">
+    {/* سمت راست: لوگو و نام */}
+    <div className="nav-right">
+     
+      <div className="nav-logo">
+        {/* اینجا می‌تونی از عکس لوگوی خودت استفاده کنی */}
+       <img src={logoFile.src} alt="logo" />
+      </div>
+    </div>
+
+    {/* وسط: آیتم‌های منو */}
+    <ul className="nav-links">
+      <li>محصولات</li>
+      <li>خدمات</li>
+      <li>همکارامون</li>
+      <li>تماس با ما</li>
+      <li>بلاگ</li>
+    </ul>
+
+    {/* سمت چپ: زبان یا آیکون خاص */}
+    <div className="nav-left">
+      <span className="lang-toggle">FA</span>
+    </div>
+  </div>
+</nav>
   {/* --- SINGLE CIRCULAR TEXT SECTION --- */}
 <section className="circular-text-section">
 
   {/* متن چرخان — بدون هیچ تغییری */}
   <div className="circle-container">
-    <div className="rotating-text-box">
-      {" WEBCORE STUDIO • CREATIVE AGENCY • FUTURE TECH • "
-        .split("")
-        .map((char, i) => (
-          <span
-            key={i}
-            className="circle-char"
-            style={{ transform: `rotate(${i * 8.5}deg)` }}
-          >
-            {char}
-          </span>
-        ))}
-    </div>
+  {/* متن چرخان */}
+  <div className="rotating-text-box">
+    {" WEBCORE STUDIO • CREATIVE AGENCY • FUTURE TECH • "
+      .split("")
+      .map((char, i) => (
+        <span
+          key={i}
+          className="circle-char"
+          style={{ "--i": i } as React.CSSProperties}
+        >
+          {char}
+        </span>
+      ))}
   </div>
+
+  {/* عکس مرکزی - دقیقاً وسط دایره */}
+  <div className="center-image-wrapper">
+    <img 
+      src={myimage.src} 
+      alt="Center Logo" 
+      className="center-img" 
+    />
+  </div>
+</div>
+{/* متن چرخشی عمودی */}
+<div className="vertical-text-rotator">
+  <div className="inner">
+    <div>ساخت لحظه های خوب کاربرانت </div>
+    <div> رشد کسب و کارت </div>
+    <div>  حل مشکلات کاربرانت </div>
+        
+  </div>
+</div>
 
   {/* اسلایدر لوگوها */}
   <div className="tech-slider">
@@ -659,7 +706,7 @@ return (
 /* --- TOP INTRO SECTION --- */
 .circular-text-section {
   width: 100%;
-  min-height: 400px;
+  min-height: 600px;
   background: #0b0f14;
   display: flex;
   justify-content: center;
@@ -671,11 +718,12 @@ return (
 
 .circle-container {
   position: relative;
-  width: 250px;
-  height: 250px;
+  width: 110px; /* از 300 به 200 کاهش یافت */
+  height: 110px;
   display: flex;
   justify-content: center;
   align-items: center;
+  margin-top: 20px;
 }
 
 .rotating-text-box {
@@ -685,26 +733,59 @@ return (
   display: flex;
   justify-content: center;
   align-items: center;
-  animation: spinSmooth 15s linear infinite;
+  animation: spinSmooth 20s linear infinite;
+  
+  /* کلید حل مشکل: */
+  will-change: transform;
+  transform: translateZ(0); /* اجبار به استفاده از کارت گرافیک */
+  backface-visibility: hidden;
+  perspective: 1000px;
+  filter: blur(0); /* یک ترفند قدیمی برای فیکس کردن لرزش رندرینگ در کروم */
 }
 
 .circle-char {
   position: absolute;
-  top: 0;
+  top: 50%;
   left: 50%;
-  height: 110px; /* این شعاع دایره است - آن را تنظیم کنید */
-  transform-origin: bottom center;
-  font-family: 'Arial', sans-serif;
-  font-size: 16px;
-  font-weight: 900;
+  width: 15px; /* عرض را کمی کمتر کردیم تا حروف در دایره کوچک راحت‌تر جا شوند */
+  text-align: center;
+  
+  font-family: 'Courier New', monospace; 
+  font-size: 10px; /* سایز فونت را از 16 به 12 تغییر دادیم */
+  font-weight: bold;
   color: #ffffff;
-  text-transform: uppercase;
-  display: inline-block;
+
+  /* مقدار translateY شعاع دایره است؛ آن را از -100px به -70px تغییر دادیم */
+  transform: translate3d(-50%, -50%, 0) 
+             rotate(calc(var(--i) * (360deg / 46))) 
+             translateY(-40px); 
+             
+  will-change: transform;
 }
 
+.center-image-wrapper {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 60px; /* اندازه قاب عکس */
+  height: 60px;
+  border-radius: 50%; /* دایره‌ای کردن قاب */
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 5;
+  background: #0b0f14; /* همرنگ زمینه برای تمیزی لبه‌ها */
+}
 
-
-
+.center-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* پر کردن کامل دایره */
+  /* اگر عکس لوگو هست و زمینه داره، padding بده: */
+  /* padding: 8px; */
+}
 
 .circular-text-section {
   display: flex;
@@ -860,6 +941,128 @@ return (
   color: #d0d0d0;
   white-space: normal;      /* مطمئن بشه می‌تونه بره خط بعد */
 }
+.vertical-text-rotator {
+  height: 32px;
+  overflow: hidden;
+  position: relative;
+}
+
+.vertical-text-rotator .inner {
+  display: flex;
+  flex-direction: column;
+  animation: scroll 6s infinite;
+}
+
+.vertical-text-rotator .inner div {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+  .navbar-container {
+ 
+  display: flex;
+  justify-content: center;
+ 
+ position: fixed; 
+  
+  /* فاصله از سقف که همیشه حفظ می‌شود */
+  top: 20px; 
+  
+  /* تراز کردن در مرکز افقی */
+  left: 50%;
+  transform: translateX(-50%);
+  
+  /* عرض و لایه‌بندی */
+  width: 100%;
+ 
+  z-index: 1000;
+  
+  /* حذف محدودیت کلیک برای لایه‌های زیرین */
+  pointer-events: none;
+}
+
+.navbar-rect {
+  pointer-events: auto;
+  width: 96%;
+  max-width: 1800px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  /* تغییر اصلی: حالا همه چیز به سمت راست (لوگو) می‌چسبد */
+  justify-content: flex-start; 
+  padding: 0 50px;
+  
+  background: rgba(17, 22, 29, 0.75);
+  backdrop-filter: blur(15px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  /* برای رعایت جهت فارسی */
+  direction: rtl; 
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* ایجاد فاصله بین لوگو و شروع منوها */
+  margin-left: 60px; 
+}
+
+.brand-name {
+  font-weight: bold;
+  font-size: 18px;
+  color: #fff;
+}
+
+.nav-logo img {
+  width: 30px;
+  height: 30px;
+}
+
+.nav-links {
+  display: flex;
+  list-style: none;
+  gap: 30px; /* فاصله بین خودِ نوشته‌ها */
+  margin: 0;
+  padding: 0;
+  flex-grow: 1; /* این باعث می‌شود فضای خالی به سمت چپ منتقل شود */
+}
+
+.nav-links li {
+  color: #ccc;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.nav-links li:hover {
+  color: #00d8ff; /* تغییر رنگ در هاور شبیه تم سایتت */
+}
+
+.nav-left {
+  margin-right: auto; /* این بخش را به خارجی‌ترین سمت چپ هل می‌دهد */
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ریسپانسیو برای موبایل */
+@media (max-width: 768px) {
+  .nav-links { display: none; } /* در موبایل منو مخفی بشه */
+  .navbar-rect { width: 95%; }
+}
+
+@keyframes scroll {
+  0%   { transform: translateY(0); }
+  30%  { transform: translateY(-32px); }   /* متن دوم */
+  60%  { transform: translateY(-64px); }   /* متن سوم */
+  99%  { transform: translateY(-64px); }   /* نگه‌داشتن */
+  100% { transform: translateY(0); }       /* ریست ناگهانی */
+}
+
 
 /* ریسپانسیو ساده */
 @media (max-width: 768px) {
