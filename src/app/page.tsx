@@ -1,1099 +1,684 @@
 "use client";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Navigation, Pagination, A11y } from "swiper/modules";
-import React, { useEffect, useState } from "react";
-import myimage from "./11.svg";
-import logoFile from "./logo.svg";
 
+/* React */
+import { useState, useEffect, useMemo, memo, useRef } from "react";
+
+/* Swiper */
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Navigation, FreeMode, Autoplay } from "swiper/modules";
+
+/* Swiper styles */
 import "swiper/css";
 import "swiper/css/navigation";
-import "swiper/css/pagination";
 
 
-const logos = [ "/logos/react.svg", "/logos/node.svg", "/logos/python.svg", "/logos/figma.svg", "/logos/js.svg", "/logos/ai.svg", "/logos/ps.svg", "/logos/html.svg", "/logos/css.svg", ];
-const statsData = [ { value: 320, label: "پروژه موفق داخلی و بین‌المللی" }, { value: 55, label: "محصولات تولید شده" }, { value: 400, label: "اعضای خانواده ما" }, ]; function Counter({ target }) { const [count, setCount] = useState(0); useEffect(() => { const duration = 1500; const steps = 60; const stepValue = target / steps; let current = 0; let frame = 0; const interval = setInterval(() => { frame++; current += stepValue; if (frame >= steps) { setCount(target); clearInterval(interval); } else { setCount(Math.floor(current)); } }, duration / steps); return () => clearInterval(interval); }, [target]); return <span>{count}</span>; }
-  export default function Page() {
-return (
-    <main dir="rtl" className="main">
-      <nav className="navbar-container">
-  <div className="navbar-rect">
-    {/* سمت راست: لوگو و نام */}
-    <div className="nav-right">
-     
-      <div className="nav-logo">
-        {/* اینجا می‌تونی از عکس لوگوی خودت استفاده کنی */}
-       <img src={logoFile.src} alt="logo" />
-      </div>
-    </div>
 
-    {/* وسط: آیتم‌های منو */}
-    <ul className="nav-links">
-      <li>محصولات</li>
-      <li>خدمات</li>
-      <li>همکارامون</li>
-      <li>تماس با ما</li>
-      <li>بلاگ</li>
-    </ul>
+// ==========================================
+// 1. TYPES & INTERFACES
+// ==========================================
+interface NavItem { label: string; href: string; }
+interface Service { title: string; desc: string; icon: string; rotation: string; }
+interface Product { title: string; image: string; }
+interface Stat { value: string; label: string; }
 
-    {/* سمت چپ: زبان یا آیکون خاص */}
-    <div className="nav-left">
-      <span className="lang-toggle">FA</span>
-    </div>
-  </div>
-</nav>
-  {/* --- SINGLE CIRCULAR TEXT SECTION --- */}
-<section className="circular-text-section">
+interface SiteConfig {
+  branding: { name: string; year: string };
+  hero: { titles: string[]; badgeText: string };
+  navigation: NavItem[];
+  services: Service[];
+  products: Product[];
+  stats: Stat[];
+}
 
-  {/* متن چرخان — بدون هیچ تغییری */}
-  <div className="circle-container">
-  {/* متن چرخان */}
-  <div className="rotating-text-box">
-    {" WEBCORE STUDIO • CREATIVE AGENCY • FUTURE TECH • "
-      .split("")
-      .map((char, i) => (
-        <span
-          key={i}
-          className="circle-char"
-          style={{ "--i": i } as React.CSSProperties}
+// ==========================================
+// 2. CONFIGURATION OBJECT (تنها منبع تغییرات)
+// ==========================================
+const SITE_DATA: SiteConfig = {
+  branding: { name: "WEBCORE", year: "2026" },
+  hero: {
+    badgeText: "YOUR TRUST IS ONE OF OUR HONORS • ",
+    titles: ["حل مشکلات کاربران‌تان", "ساخت لحظه‌های خوب کاربران‌تان", "رشد کسب‌وکار شما"],
+  },
+  navigation: [
+    { label: "محصولات", href: "#" }, { label: "خدمات", href: "#" },
+    { label: "همکارامون", href: "#" }, { label: "تماس با ما", href: "#" },
+  ],
+  services: [
+    { title: "اپلیکیشن موبایل", desc: "توسعه اپلیکیشن‌های موبایل حرفه‌ای.", icon: "📱", rotation: "rotate-[6deg]" },
+    { title: "طراحی رابط کاربری", desc: "طراحی تجربه کاربری مدرن.", icon: "🎨", rotation: "rotate-[-6deg]" },
+    { title: "محتوا سازی", desc: "تولید محتوای هدفمند.", icon: "📢", rotation: "rotate-[-2deg]" },
+    { title: "وب‌سایت", desc: "پیاده‌سازی وب‌سایت‌های پایدار.", icon: "💻", rotation: "rotate-[2deg]" },
+  ],
+  products: [
+    { title: "اپلیکیشن تاکسی / حمل و نقل", image: "https://webcore.ir/fa/img/p1.jpg" },
+    { title: "اپلیکیشن کافه زبان / آموزشی", image: "https://webcore.ir/fa/img/p2.jpg" },
+    { title: "کلا مپیر / گردشگری", image: "https://webcore.ir/fa/img/p3.jpg" },
+    { title: "فیت فورس / ورزش و سلامتی", image: "https://webcore.ir/fa/img/p4.jpg" },
+  ],
+  stats: [
+    { value: "+۳۲۰", label: "پروژه موفق" },
+    { value: "+۵۵", label: "محصولات" },
+    { value: "+۴۰۰", label: "اعضای خانواده" },
+  ]
+};
+/* =============================
+   NAVBAR (Senior-Level, No UI Change)
+============================= */
+
+
+interface NavLinksProps {
+  items: NavItem[];
+}
+
+interface NavbarProps {
+  navigation: NavItem[];
+}
+
+const NavLinks = memo(function NavLinks({ items }: NavLinksProps) {
+  return (
+    <div className="flex items-center gap-6 text-[13px] font-medium text-slate-300">
+      {items.map((link) => (
+        <a
+          key={link.label}
+          href={link.href}
+          className="hover:text-cyan-400 transition-colors"
         >
-          {char}
-        </span>
+          {link.label}
+        </a>
       ))}
-  </div>
+    </div>
+  );
+});
 
-  {/* عکس مرکزی - دقیقاً وسط دایره */}
-  <div className="center-image-wrapper">
-    <img 
-      src={myimage.src} 
-      alt="Center Logo" 
-      className="center-img" 
-    />
-  </div>
-</div>
-{/* متن چرخشی عمودی */}
-<div className="vertical-text-rotator">
-  <div className="inner">
-    <div>ساخت لحظه های خوب کاربرانت </div>
-    <div> رشد کسب و کارت </div>
-    <div>  حل مشکلات کاربرانت </div>
-        
-  </div>
-</div>
+const NavLogoButton = memo(function NavLogoButton() {
+  return (
+    <button className="w-10 h-10 bg-cyan-500 rounded-xl flex items-center justify-center shadow-lg active:scale-95 transition-transform">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2.5">
+        <path d="M12 2l9 5v10l-9 5-9-5V7l9-5z" />
+      </svg>
+    </button>
+  );
+});
 
-  {/* اسلایدر لوگوها */}
-  <div className="tech-slider">
-    <Swiper
-      modules={[Autoplay, Navigation, Pagination, A11y]}
-      navigation={false}   // برای این اسلایدر غیرفعال
-      pagination={false}   // برای این اسلایدر غیرفعال
-      loop={true}
-      slidesPerView={5}
-      spaceBetween={20}
-      autoplay={{
-        delay: 0,
-        disableOnInteraction: false,
-      }}
-      speed={4000}
-      onSwiper={(swiper) => {
-        swiper.el.addEventListener("mouseenter", () => swiper.autoplay.stop());
-        swiper.el.addEventListener("mouseleave", () => swiper.autoplay.start());
-      }}
-    >
-      {logos.map((logo, i) => (
-        <SwiperSlide key={i}>
-          <div className="logo-card">
-            <img src={logo} alt="logo" />
+export const Navbar = memo(function Navbar({ navigation }: NavbarProps) {
+  return (
+    <nav className="fixed top-6 left-1/2 -translate-x-1/2 w-[90%] max-w-6xl z-[100]">
+      <div className="bg-[#161b22]/80 backdrop-blur-md border border-white/5 h-16 rounded-2xl flex items-center justify-between px-8 shadow-2xl">
+        <NavLinks items={navigation} />
+        <NavLogoButton />
+      </div>
+    </nav>
+  );
+});
+// ================= HERO SECTION 111=================
+interface HeroSectionProps {
+  hero: SiteConfig["hero"];
+  titleIndex: number;
+}
+
+function HeroSection({ hero, titleIndex }: HeroSectionProps) {
+  return (
+    <header className="relative w-full min-h-[600px] pt-44 pb-16 flex flex-col items-center text-center px-0 overflow-hidden">
+      
+      <div
+        className="absolute inset-0 z-0 bg-cover bg-no-repeat"
+        style={{
+          backgroundImage: 'url("/bg.png")',
+          backgroundPosition: "center center",
+          backgroundSize: "cover",
+        }}
+      />
+
+      <RotatingBadge text={hero.badgeText} />
+
+      <h1 className="text-3xl md:text-5xl font-black leading-tight">
+        هسته وب؛ در کنار شما برای <br />
+        <div className="h-[60px] overflow-hidden mt-2 text-cyan-400">
+          <div
+            className="transition-transform duration-1000 cubic-bezier(0.65, 0, 0.35, 1)"
+            style={{ transform: `translateY(-${titleIndex * 60}px)` }}
+          >
+            {hero.titles.map((t) => (
+              <span
+                key={t}
+                className="h-[60px] flex items-center justify-center"
+              >
+                {t}
+              </span>
+            ))}
           </div>
-        </SwiperSlide>
-      ))}
-    </Swiper>
-  </div>
+        </div>
+      </h1>
 
-</section>
+      <p className="mt-8 text-slate-400 text-sm max-w-2xl leading-8">
+        ما با استعدادترین افراد را در فناوری داریم و به طور مداوم در حال بهبود خدمات‌مان هستیم.
+      </p>
 
-<section className="stats-section">
-      <div className="stats-inner">
-        {/* سمت راست: متن + دکمه */}
-        <div className="stats-right">
-          <h2 className="stats-title">درباره خانواده وب‌کور</h2>
-          <p className="stats-text">
-            شرکت تخصصی توسعه نرم افزارهای شبکه رمز ارز و مالی. ما فقط همکار نیستیم،
-            ما یک خانواده هستیم و در کنار هم رشد می‌کنیم.
+      <HeroMiniSlider
+        items={[
+          "Next.js",
+          "React",
+          "TypeScript",
+          "UI/UX",
+          "AI",
+          "Mobile",
+          "SEO",
+          "Backend",
+          "DevOps",
+          "Cloud",
+          "Python",
+          "Node.js",
+          "Figma",
+          "Security",
+          "Analytics",
+          "Docker",
+          "Flutter",
+        ]}
+      />
+    </header>
+  );
+}
+// ================= STATS SECTION =================
+interface StatsSectionProps {
+  stats: SiteConfig["stats"];
+}
+
+function StatsSection({ stats }: StatsSectionProps) {
+  return (
+    <section className="relative overflow-hidden border-y border-white/5 bg-[#0b1014]">
+      
+      <div
+        className="absolute inset-0 z-0 pointer-events-none"
+        style={{
+          backgroundImage: `
+            linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px)
+          `,
+          backgroundSize: "40px 40px",
+        }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0b1014] via-transparent to-[#0b1014]" />
+      </div>
+
+      <div className="relative z-10 px-10 md:px-20 py-24 max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-16">
+        
+        <div className="text-right">
+          <h2 className="text-3xl font-black mb-4">
+            درباره خانواده وب‌کور
+          </h2>
+
+          <p className="text-slate-400 text-sm leading-8 max-w-xl">
+            ما در هسته وب تنها همکار نخواهیم بود. ما عضو یک خانواده هستیم.
           </p>
-          <button className="stats-button">همکاری با ما</button>
         </div>
 
-        {/* سمت چپ: اعداد */}
-        <div className="stats-left">
-          {statsData.map((item, index) => (
-            <div className="stat-item" key={index}>
-              <div className="stat-value">
-                +<Counter target={item.value} />
+        <div className="flex gap-10">
+          {stats.map((s) => (
+            <div key={s.label} className="text-center">
+              
+              <div className="text-4xl md:text-5xl font-black text-white mb-1 tabular-nums">
+                <Counter value={s.value} />
               </div>
-              <div className="stat-label">{item.label}</div>
+
+              <div className="text-[10px] text-slate-500 font-bold">
+                {s.label}
+              </div>
+
             </div>
           ))}
         </div>
+
       </div>
     </section>
+  );
+}
+// ================= SERVICES SECTION =================
+interface ServicesSectionProps {
+  services: SiteConfig["services"];
+}
 
-      {/* --- HERO SECTION --- */}
-      <section className="hero">
+const ServicesSection = memo(function ServicesSection({ services }: ServicesSectionProps) {
+  return (
+    <section className="py-32 relative overflow-hidden bg-[#0b1014]">
+      <h2 className="text-3xl font-black text-center mb-24">
+        ما در وب‌کور چیکار می‌کنیم؟
+      </h2>
 
-        {/* موج‌ها */}
-        <div className="hero-waves">
-          <div className="signal-wave wave-1"></div>
-          <div className="signal-wave wave-2"></div>
-          <div className="signal-wave wave-3"></div>
-          <div className="signal-wave wave-4"></div>
-        </div>
+      <div className="flex flex-wrap justify-center gap-x-[150px] gap-y-[100px] max-w-[850px] mx-auto relative z-10">
+        {services.map((s) => (
+          <div
+            key={s.title}
+            className={`${s.rotation} hover:rotate-0 transition-all duration-500 w-[335px] h-[155px] group`}
+          >
+            <div className="w-full h-full bg-[#11161d]/80 backdrop-blur-sm border border-white/5 rounded-[40px] p-8 flex flex-col justify-center shadow-2xl">
+              
+              <div className="flex items-center gap-4 mb-3">
+                <div className="text-2xl">{s.icon}</div>
 
-        {/* محتوا */}
-        <div className="hero-content">
-          <h1>ما در وب‌کور چیکار می‌کنیم؟</h1>
-          <p>تمامی خدمات در بهترین کیفیت توسط متخصصین این حوزه درحال انجام است.</p>
-          <button className="cta">تماس با ما</button>
-        </div>
+                <h3 className="text-[17px] font-bold group-hover:text-cyan-400 transition-colors">
+                  {s.title}
+                </h3>
+              </div>
 
-        {/* کارت‌ها */}
-        <div className="services-wrapper">
-
-          <div className="column right-col">
-            <div className="service-card tilt-right-1">
-              <div className="card-icon"><img src="/icons/star.svg" /></div>
-              <h3>اپلیکیشن موبایل</h3>
-              <p>توسعه اپلیکیشن‌های موبایل با تمرکز بر کارایی و نیاز واقعی کاربر.</p>
-            </div>
-
-            <div className="service-card tilt-right-2">
-              <div className="card-icon"><img src="/icons/star.svg" /></div>
-              <h3>طراحی رابط و تجربه کاربری</h3>
-              <p>طراحی رابط و تجربه کاربری با تمرکز بر سادگی و زیبایی.</p>
-            </div>
-          </div>
-
-          <div className="column left-col">
-            <div className="service-card tilt-left-1">
-              <div className="card-icon"><img src="/icons/star.svg" /></div>
-              <h3>وب‌سایت</h3>
-              <p>طراحی و پیاده‌سازی وب‌سایت‌های مدرن و قابل توسعه.</p>
-            </div>
-
-            <div className="service-card tilt-left-2">
-              <div className="card-icon"><img src="/icons/star.svg" /></div>
-              <h3>محتوا سازی</h3>
-              <p>تولید محتوای مناسب با مخاطب و انتشار هدفمند.</p>
-            </div>
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* --- PRODUCTS SECTION --- */}
-      <section className="products-section">
-        <div className="products-container">
-          
-          {/* --- RIGHT COLUMN --- */}
-          <div className="right-color-box">
-            <div className="products-header">
-              <h2>محصولات هسته وب</h2>
-              <p>
-                محصولاتی که در این بخش مشاهده می کنید محصولاتی هستند که به طور عمومی به فروش می رسند و شما میتوانید محصولات را خریداری نمایید. از امکان نمایش محصولات اختصاصی کاربران در این بخش معذوریم.
+              <p className="text-slate-500 text-[11px] leading-6 line-clamp-2">
+                {s.desc}
               </p>
 
-              {/* مستطیل راست (متن + هشتگ‌ها) */}
-              <div className="right-box-extra">
-                <div className="right-box-row">
-                  <span className="new-products-title">محصولات جدید ما:</span>
-
-                  <div className="tags">
-                    <span>#فروشگاهی</span>
-                    <span>#رزرو</span>
-                    <span>#هنری</span>
-                  </div>
-                </div>
-              </div>
-
-              <button className="view-all right-view-all">مشاهده همه</button>
             </div>
           </div>
+        ))}
+      </div>
+    </section>
+  );
+});
+// ================= PRODUCTS SECTION =================
+interface ProductsSectionProps {
+  products: SiteConfig["products"];
+}
 
-          {/* --- LEFT COLUMN --- */}
-          <div className="left-content-box">
+const ProductsSection = memo(function ProductsSection({ products }: ProductsSectionProps) {
+  return (
+    <section className="py-32 border-t border-white/5 bg-[#0b1014]">
+      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-start px-10 gap-20">
+        
+        {/* Right Content */}
+        <div className="w-full lg:w-1/2 order-1 text-right">
+          <div className="w-12 h-1.5 bg-cyan-400 mb-8" />
 
-            <div className="products-layout">
+          <h2 className="text-4xl font-black mb-8 leading-tight">
+            محصولات <br /> هسته وب
+          </h2>
+
+          <p className="text-slate-400 leading-9 text-sm mb-12 max-w-md ml-auto">
+            محصولاتی که به طور عمومی به فروش می‌رسند.
+          </p>
+
+          <button className="px-12 py-4 border border-white/10 rounded-full text-sm font-bold hover:bg-white/5 transition-all">
+            مشاهده همه محصولات
+          </button>
+        </div>
+
+        {/* Left Grid */}
+        <div className="w-full lg:w-1/2 order-2 grid grid-cols-2 gap-6">
+          {products.map((p) => (
+            <div key={p.title} className="group cursor-pointer">
               
-              {/* ROW 1 */}
-              <div className="product-row">
-                <div className="product-card first-right">
-                  <img src="/app1.png" alt="Taxi App" />
-                  <h3>اپلیکیشن تاکسی / حمل و نقل</h3>
-                  <div className="product-badge">تاکسی</div>
-                </div>
+              <div className="aspect-square bg-[#11161d] border border-white/5 rounded-[40px] overflow-hidden flex items-center justify-center p-8 group-hover:border-cyan-400/20 shadow-xl transition-all relative">
+                
+                <img
+                  src={p.image}
+                  alt={p.title}
+                  className="max-w-full max-h-full object-contain group-hover:scale-110 transition-transform duration-700"
+                />
 
-                <div className="product-card first-left">
-                  <img src="/app2.png" alt="Learning App" />
-                  <h3>اپلیکیشن کافه زبان / آموزشی</h3>
-                  <div className="product-badge">آموزشی</div>
-                </div>
+                <div className="absolute inset-0 bg-gradient-to-tr from-cyan-400/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
 
-              {/* ROW 2 */}
-              <div className="product-row">
-                <div className="product-card bottom-right">
-                  <img src="/app3.png" alt="Tourism App" />
-                  <h3>گالریمیر / گردشگری</h3>
-                  <div className="product-badge">گردشگری</div>
-                </div>
-
-                <div className="product-card bottom-left">
-                  <img src="/app4.png" alt="Fitness App" />
-                  <h3>فیت‌فورس / ورزشی و سلامتی</h3>
-                  <div className="product-badge">ورزشی</div>
-                </div>
-              </div>
+              <p className="mt-4 text-[12px] text-slate-500 font-bold pr-2">
+                {p.title}
+              </p>
 
             </div>
+          ))}
+        </div>
 
-          </div>
+      </div>
+    </section>
+  );
+});
+
+
+// ==========================================
+// 3. ATOMIC COMPONENTS
+// ==========================================
+
+const RotatingBadge: React.FC<{ text: string }> = ({ text }) => {
+  const chars = useMemo(() => text.split(""), [text]);
+  return (
+    <div className="relative w-32 h-32 flex items-center justify-center mb-10 group" aria-hidden="true">
+      <div className="absolute inset-0 animate-[spin_10s_linear_infinite] group-hover:[animation-play-state:paused]">
+        {chars.map((char, i) => (
+          <span key={i} className="absolute left-1/2 top-0 origin-[0_64px] text-[8px] font-black text-white uppercase tracking-widest"
+            style={{ transform: `rotate(${i * (360 / chars.length)}deg)` }}>
+            {char}
+          </span>
+        ))}
+      </div>
+      <div className="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center relative z-10">
+        <div className="w-0 h-0 border-t-[6px] border-t-transparent border-l-[10px] border-l-white border-b-[6px] border-b-transparent translate-x-0.5" />
+      </div>
+    </div>
+  );
+};
+
+
+// ================= SLIDER LOGIC =================
+
+const sliderModules = [Navigation];
+
+const sliderConfig = {
+  modules: sliderModules,
+  spaceBetween: 24,
+  slidesPerView: 4,
+  navigation: {
+    nextEl: ".courses-next-btn",
+    prevEl: ".courses-prev-btn",
+  },
+  breakpoints: {
+    320: { slidesPerView: 1.2 },
+    480: { slidesPerView: 1.5 },
+    640: { slidesPerView: 2 },
+    768: { slidesPerView: 2.5 },
+    1024: { slidesPerView: 3 },
+    1280: { slidesPerView: 4 },
+  },
+};
+// ================= SLIDER VIEW =================
+export function CoursesSliderView({ courses }) {
+  return (
+    <section className="py-24 px-6 md:px-16 bg-[#0b0f17]">
+      <div className="max-w-7xl mx-auto">
+
+        <div className="grid md:grid-cols-4 gap-6">
+
+          {courses.map((course, i) => (
+            <div
+              key={i}
+              className="
+              group relative
+              rounded-[28px]
+              bg-[#121826]
+              border border-white/5
+              overflow-hidden
+              transition-all duration-300
+              hover:-translate-y-3
+              hover:shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)]
+              hover:z-20
+              "
+            >
+
+              {/* image */}
+              <div className="h-44 overflow-hidden">
+                <img
+                  src={course.image}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              {/* content */}
+              <div className="p-6 flex flex-col gap-3">
+
+                {/* title */}
+                <h3 className="text-white text-lg font-bold leading-7">
+                  {course.title}
+                </h3>
+
+                {/* description */}
+                <p className="text-gray-400 text-sm leading-6 line-clamp-3">
+                  {course.description}
+                </p>
+
+                {/* footer box */}
+                <div className="mt-4 relative border border-white/10 rounded-xl px-4 py-2 h-10 flex items-center">
+
+  {/* likes - right */}
+  <div className="absolute right-4 flex items-center gap-1 text-sm text-gray-300">
+    <span className="text-red-500">❤</span>
+    {course.likes ?? 10}
+  </div>
+
+  {/* price */}
+  <div className="
+    absolute left-4
+    text-sm text-gray-300
+    transition-all duration-300
+    group-hover:left-1/2
+    group-hover:-translate-x-1/2
+  ">
+    {course.price}
+  </div>
+
+  {/* arrow */}
+  <div className="
+    absolute left-4
+    w-8 h-8
+    rounded-full
+    flex items-center justify-center
+    bg-white/10
+    text-white
+    opacity-0
+    transition-all duration-300
+    group-hover:opacity-100
+  ">
+    ↗
+  </div>
+
+</div>
+
+
+              </div>
+            </div>
+          ))}
 
         </div>
-      </section>
-     <section className="courses-section">
-  <div className="slider-container">
-    <h2 className="slider-title">دوره‌های آموزشی</h2>
 
-    <div className="swiper-container-wrapper">
+      </div>
+    </section>
+  );
+}
+
+
+
+// ================= CONNECTOR (نهایی) =================
+function CoursesSlider() {
+  return <CoursesSliderView config={sliderConfig} />;
+}
+
+
+
+// counter
+const Counter = ({ value, duration = 2000 }) => {
+  const [count, setCount] = useState(0);
+  const animated = useRef(false); // جلوگیری از دوبار اجرا
+
+  // تبدیل اعداد فارسی به انگلیسی
+  const numberValue = useMemo(() => {
+    const persian = "۰۱۲۳۴۵۶۷۸۹";
+    const english = "0123456789";
+
+    const normalized = value
+      .replace(/[^\d۰۱۲۳۴۵۶۷۸۹]/g, "")
+      .split("")
+      .map((ch) => {
+        const idx = persian.indexOf(ch);
+        return idx !== -1 ? english[idx] : ch;
+      })
+      .join("");
+
+    return parseInt(normalized, 10);
+  }, [value]);
+
+  useEffect(() => {
+    if (isNaN(numberValue)) return;
+
+    // جلوگیری از اجرای دوباره انیمیشن
+    if (animated.current) return;
+    animated.current = true;
+
+    let startTime = null;
+
+    const animate = (timestamp) => {
+      if (!startTime) startTime = timestamp;
+
+      const progress = timestamp - startTime;
+      const percentage = Math.min(progress / duration, 1);
+
+      setCount(Math.floor(percentage * numberValue));
+
+      if (percentage < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        setCount(numberValue); // مقدار نهایی و ثابت
+      }
+    };
+
+    requestAnimationFrame(animate);
+  }, [numberValue, duration]);
+
+  return <span>+{count}</span>;
+};
+// ================= HERO MINI SLIDER =================
+function HeroMiniSlider({ items }: { items: string[] }) {
+  const swiperRef = useRef<any>(null);
+  const rafRef = useRef<number | null>(null);
+  const speed = 0.25; // هرچه بالاتر، اسکرول سریع‌تر
+
+  const animate = () => {
+    const swiper = swiperRef.current;
+    if (!swiper) return;
+
+    swiper.setTranslate(swiper.getTranslate() - speed);
+
+    // وقتی به انتها رسید، برگرد به اول (loop دستی)
+    const max = swiper.slides[0].offsetWidth * swiper.slides.length;
+    if (Math.abs(swiper.getTranslate()) > max / 2) {
+      swiper.setTranslate(0);
+    }
+
+    rafRef.current = requestAnimationFrame(animate);
+  };
+
+  const start = () => {
+    if (!rafRef.current) {
+      rafRef.current = requestAnimationFrame(animate);
+    }
+  };
+
+  const stop = () => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+  };
+
+  return (
+    <div
+      className="relative w-full mt-20 hero-mini-slider"
+      onMouseEnter={stop}
+      onMouseLeave={start}
+    >
       <Swiper
-        spaceBetween={20}
-        slidesPerView={1}
-        dir="rtl"
-        navigation={{
-          nextEl: ".next-btn",
-          prevEl: ".prev-btn",
+        modules={[FreeMode]}
+        loop
+        slidesPerView={10}
+        spaceBetween={12}
+        freeMode={{ enabled: true, momentum: false }}
+        allowTouchMove={false}
+        speed={0} // مهم: سرعت Transition صفر
+        onSwiper={(swiper) => {
+          swiperRef.current = swiper;
+          start(); // شروع انیمیشن سفارشی
         }}
-        breakpoints={{
-          640: { slidesPerView: 2 },
-          1024: { slidesPerView: 4 },
-        }}
-        modules={[Navigation]}
-        className="courses-swiper"
       >
-        {[1, 2, 3, 4, 5, 6].map((item) => (
-          <SwiperSlide key={item}>
-            <div className="course-card">
-              <div className="course-image">
-                <img src={`/course-${item}.jpg`} alt="course" onError={(e) => e.target.src='https://via.placeholder.com/300x200/1a1f26/ffffff?text=WebCore'} />
-              </div>
-              
-              <div className="course-content">
-                <h3>دوره رایگان پایتون - مقدماتی تا پیشرفته</h3>
-                <p className="teacher">مدرس: سید بهرام سیادتی</p>
-                <p className="description">این دوره آموزشی جامع و پویا، شما را از مبانی اولیه تا مهارت‌های پیشرفته همراهی می‌کند...</p>
-                
-                <div className="course-footer">
-                  <div className="price-tag">۰ تومان</div>
-                  
-                  {/* دایره سفید و فلش کج که در هاور ظاهر می‌شود */}
-                  <div className="footer-arrow-overlay">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="7" y1="17" x2="17" y2="7"></line>
-                      <polyline points="7 7 17 7 17 17"></polyline>
-                    </svg>
-                  </div>
-
-                  <div className="stats">
-                    <span>❤️ ۱۰</span>
-                  </div>
-                </div>
-              </div>
+        {items.concat(items).map((item, i) => (
+          <SwiperSlide key={i}>
+            <div className="h-16 px-4 bg-[#11161d] border border-white/5 rounded-xl flex items-center justify-center text-xs text-slate-300 whitespace-nowrap select-none">
+              {item}
             </div>
           </SwiperSlide>
         ))}
       </Swiper>
 
-      {/* دکمه‌های کنترلی پایین */}
-      <div className="slider-controls">
-        <button className="prev-btn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <button className="view-more">مشاهده بیشتر</button>
-        <button className="next-btn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-      <style jsx>{`
-        .main {
-          width: 100%;
-          background: #0b0f14;
-          color: white;
-          overflow-x: hidden;
+      <style jsx global>{`
+        .hero-mini-slider .swiper-wrapper {
+          transition: none !important; /* بدون transition */
+          will-change: transform;
         }
-
-        /* HERO */
-        .hero {
-          width: 100%;
-          max-width: 1300px;
-          margin: 0 auto;
-          padding: 140px 20px;
-          position: relative;
-        }
-
-        .hero-waves {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          z-index: 1;
-          pointer-events: none;
-        }
-
- .signal-wave {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 32px;                 /* کمی بزرگ‌تر */
-  height: 32px;
-  border-radius: 50%;
-  border: 0.25px solid rgba(255, 255, 255, 0.22); /* فوق‌العاده نازک */
-  transform: translate(-50%, -50%) scale(0.28);   /* شروع طبیعی */
-  opacity: 0;
-  animation: signalWave 3.6s infinite ease-out;
-  pointer-events: none;
-}
-
-/* موج‌ها پشت‌سرهم */
-.wave-2 { animation-delay: 0.2s; }
-.wave-3 { animation-delay: 0.4s; }
-.wave-4 { animation-delay: 0.6s; }
-
-@keyframes signalWave {
-  0% {
-    transform: translate(-50%, -50%) scale(0.28);
-    opacity: 0;
-  }
-  18% {
-    opacity: 0.32; /* روشن شدن موج */
-  }
-  60% {
-    transform: translate(-50%, -50%) scale(3.8); /* موج متوسط */
-    opacity: 0.10;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(5.2);
-    opacity: 0;
-  }
-}
-
-
-        .hero-content {
-          position: relative;
-          z-index: 4;
-          text-align: center;
-        }
-
-        .cta {
-          margin-top: 24px;
-          padding: 10px 28px;
-          border-radius: 999px;
-          border: none;
-          background: #7b61ff;
-          color: #ffffff;
-          font-size: 14px;
-          font-weight: 500;
-          cursor: pointer;
-          z-index: 5;
-          position: relative;
-        }
-
-        .services-wrapper {
-          position: relative;
-          z-index: 3;
-          display: flex;
-          justify-content: space-between;
-          margin-top: 40px;
-        }
-
-        .column {
-          display: flex;
-          flex-direction: column;
-          width: 320px;
-          gap: 60px;
-        }
-
-        .service-card {
-          background: #11161d;
-          padding: 30px;
-          border-radius: 20px;
-          border: 1px solid #222b36;
-          text-align: right;
-          position: relative;
-          transform: translateY(-60px);
-        }
-
-        .tilt-right-1 { transform: translateY(-60px) rotate(5deg); }
-        .tilt-right-2 { transform: translateY(-60px) rotate(-3deg); }
-        .tilt-left-1  { transform: translateY(-60px) rotate(-5deg); }
-        .tilt-left-2  { transform: translateY(-60px) rotate(3deg); }
-
-        /* PRODUCTS */
-        .products-section { width: 100%; margin-top: 100px; }
-        .products-container { display: flex; flex-wrap: wrap; }
-
-        .right-color-box {
-          flex: 1 1 35%;
-          background: #11161d;
-          padding: 80px 60px;
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-        }
-
-        .right-box-extra {
-          width: 100%;
-          border: 1px solid #222b36;
-          border-radius: 16px;
-          margin-top: 30px;
-          background: #0d1218;
-          padding: 15px 20px;
-        }
-
-        .right-box-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          width: 100%;
-        }
-
-        .new-products-title {
-          color: #7b61ff;
-          font-size: 15px;
-          font-weight: 600;
-        }
-
-        .right-box-extra .tags span {
-          color: #7b61ff;
-          margin-left: 15px;
-          font-size: 14px;
-        }
-
-        .right-view-all {
-          margin-top: 25px;
-          background: transparent;
-          border: 1px solid #7b61ff;
-          color: #7b61ff;
-          padding: 10px 24px;
-          border-radius: 8px;
-          cursor: pointer;
-          transition: 0.3s;
-        }
-
-        .left-content-box {
-          flex: 1 1 65%;
-          padding: 80px 40px;
-          background: #0d1218;
-        }
-
-        .products-layout {
-          display: flex;
-          flex-direction: column;
-          gap: 15px;
-          width: fit-content;
-          margin-right: 35%;
-          margin-left: auto;
-        }
-
-        .product-row {
-          display: flex;
-          gap: 15px;
-        }
-
-        .product-card {
-          background: #11161d;
-          border: 1px solid #222b36;
-          border-radius: 18px;
-          padding: 24px;
-          text-align: center;
-          position: relative;
-          height: 260px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .product-card img { max-width: 80%; margin-bottom: 15px; }
-
-        .first-right { width: 228px; }
-        .first-left { width: 309px; }
-        .bottom-right { width: 309px; }
-        .bottom-left { width: 228px; }
-
-        .product-badge {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          background: #7b61ff;
-          padding: 6px 16px;
-          border-radius: 0 12px 0 12px;
-          font-size: 13px;
-        }
-       /* --- COURSES SLIDER SECTION --- */
-/* --- COURSES SECTION STYLES --- */
-.courses-section {
-  padding: 80px 0;
-  background: #0b0f14;
-  width: 100%;
-}
-
-.slider-container {
-  max-width: 1300px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
-
-.slider-title {
-  text-align: center;
-  color: white;
-  margin-bottom: 50px;
-  font-size: 26px;
-}
-
-.course-card {
-  background: #1a1f26;
-  border-radius: 24px;
-  overflow: hidden;
-  border: 1px solid #2d343f;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  transition: all 0.3s ease;
-}
-
-.course-card:hover {
-  border-color: #3d444d;
-}
-
-.course-image {
-  width: 100%;
-  height: 200px;
-}
-
-.course-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.course-content {
-  padding: 24px;
-  text-align: right;
-  flex-grow: 1;
-}
-
-.course-content h3 {
-  font-size: 17px;
-  color: #fff;
-  margin-bottom: 10px;
-}
-
-.teacher {
-  font-size: 13px;
-  color: #94a3b8;
-  margin-bottom: 12px;
-}
-
-.description {
-  font-size: 13px;
-  color: #94a3b8;
-  line-height: 1.8;
-  margin-bottom: 20px;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* مستطیل قیمت و هاور فلش */
-.course-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #232931;
-  padding: 12px 18px;
-  border-radius: 16px;
-  position: relative;
-  overflow: hidden;
-}
-
-.footer-arrow-overlay {
-  width: 34px;
-  height: 34px;
-  background: #fff;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #000;
-  position: absolute;
-  left: 50%;
-  transform: translate(-50%, 40px); /* شروع از پایین */
-  opacity: 0;
-  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.course-card:hover .footer-arrow-overlay {
-  opacity: 1;
-  transform: translate(-50%, 0); /* آمدن به مرکز در هاور */
-}
-
-.price-tag { color: #fff; font-size: 14px; }
-.stats { color: #fff; font-size: 13px; }
-
-/* دکمه‌های کنترلی پایین */
-.slider-controls {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 20px;
-  margin-top: 50px;
-}
-
-.view-more {
-  background: transparent;
-  border: 1px solid #333b45;
-  color: #fff;
-  padding: 10px 35px;
-  border-radius: 30px;
-  cursor: pointer;
-  transition: 0.3s;
-}
-
-.view-more:hover {
-  background: #fff;
-  color: #000;
-}
-
-.next-btn, .prev-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 1px solid #333b45;
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: 0.3s;
-}
-
-.next-btn:hover, .prev-btn:hover {
-  border-color: #fff;
-}
-
-:global(.swiper-button-next), 
-:global(.swiper-button-prev) {
-  display: none !important;
-}
-/* --- TOP INTRO SECTION --- */
-.circular-text-section {
-  width: 100%;
-  min-height: 600px;
-  background: #0b0f14;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  position: relative;
-  overflow: hidden;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.circle-container {
-  position: relative;
-  width: 110px; /* از 300 به 200 کاهش یافت */
-  height: 110px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-top: 20px;
-}
-
-.rotating-text-box {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  animation: spinSmooth 20s linear infinite;
-  
-  /* کلید حل مشکل: */
-  will-change: transform;
-  transform: translateZ(0); /* اجبار به استفاده از کارت گرافیک */
-  backface-visibility: hidden;
-  perspective: 1000px;
-  filter: blur(0); /* یک ترفند قدیمی برای فیکس کردن لرزش رندرینگ در کروم */
-}
-
-.circle-char {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 15px; /* عرض را کمی کمتر کردیم تا حروف در دایره کوچک راحت‌تر جا شوند */
-  text-align: center;
-  
-  font-family: 'Courier New', monospace; 
-  font-size: 10px; /* سایز فونت را از 16 به 12 تغییر دادیم */
-  font-weight: bold;
-  color: #ffffff;
-
-  /* مقدار translateY شعاع دایره است؛ آن را از -100px به -70px تغییر دادیم */
-  transform: translate3d(-50%, -50%, 0) 
-             rotate(calc(var(--i) * (360deg / 46))) 
-             translateY(-40px); 
-             
-  will-change: transform;
-}
-
-.center-image-wrapper {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 60px; /* اندازه قاب عکس */
-  height: 60px;
-  border-radius: 50%; /* دایره‌ای کردن قاب */
-  overflow: hidden;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 5;
-  background: #0b0f14; /* همرنگ زمینه برای تمیزی لبه‌ها */
-}
-
-.center-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover; /* پر کردن کامل دایره */
-  /* اگر عکس لوگو هست و زمینه داره، padding بده: */
-  /* padding: 8px; */
-}
-
-.circular-text-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 50px;
-  padding: 60px 0;
-}
-
-/* کارت‌های کوچک‌تر */
-.logo-card {
-  width: 60px;
-  height: 60px;
-  background: #111;
-  border-radius: 12px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 10px;
-  transition: 0.3s;
-}
-
-.logo-card img {
-  width: 70%;
-  opacity: 0.8;
-  transition: 0.3s;
-}
-
-.logo-card:hover img {
-  opacity: 1;
-}
-
-/* اسلایدر */
-.tech-slider {
-  width: 100%;
-  max-width: 1300px;
-}
-/*سکشن (StatsSection */
-.stats-section {
-  width: 100%;
-  background: #0b0c10;
-  padding: 3rem 0;
-  direction: rtl;
-}
-
-.stats-inner {
-  max-width: 1100px;
-  margin: 0 auto;
-  display: flex;
-  gap: 3rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-/* سمت راست: متن + دکمه */
-.stats-right {
-  flex: 1;
-  min-width: 260px;
-  color: #ffffff;
-}
-
-.stats-title {
-  font-size: 1.6rem;
-  margin-bottom: 1rem;
-}
-
-.stats-text {
-  font-size: 0.95rem;
-  line-height: 1.9;
-  color: #d0d0d0;
-  margin-bottom: 1.5rem;
-}
-
-.stats-button {
-  position: relative;
-  width: 144px;
-  height: 36px;
-  background: #00d8ff;
-  color: #0b0c10;
-  border-radius: 999px;
-  border: none;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* مهم: برای دیده شدن لایه‌ی پشتی نباید hidden باشد */
-  overflow: visible; 
-  z-index: 1;
-}
-
-.stats-button span {
-  /* متن دکمه */
-  z-index: 2;
-}
-
-.stats-button::after {
-  content: "";
-  position: absolute;
-  /* تراز کردن دقیق در مرکز دکمه */
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  
-  border-radius: 999px;
-  border: 1px solid rgba(0, 216, 255, 0.6);
-  background: transparent;
-  
-  /* لایه پشت دکمه قرار بگیرد */
-  z-index: -1; 
-  opacity: 0;
-  
-  /* فقط چرخش حول مرکز */
-  transform: rotate(0deg);
-  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.stats-button:hover::after {
-  opacity: 1;
-  /* مقدار چرخش را اینجا تنظیم کنید (مثلاً 8 درجه) */
-  transform: rotate(10deg); 
-}
-
-
-
-/* سمت چپ: اعداد */
-.stats-left { display: grid;
- grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem; }
-
-.stat-item:nth-child(2) { border-right: 1px solid rgba(255,255,255,0.15); border-left: 1px solid rgba(255,255,255,0.15); padding: 0 20px; /* کمی فاصله از خط‌ها */ }
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-
-
-.stat-value {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #00d8ff;
-  margin-bottom: 0.3rem;
-}
-
-.stat-label {
-  font-size: 0.85rem;
-  line-height: 1.7;
-  color: #d0d0d0;
-  white-space: normal;      /* مطمئن بشه می‌تونه بره خط بعد */
-}
-.vertical-text-rotator {
-  height: 32px;
-  overflow: hidden;
-  position: relative;
-}
-
-.vertical-text-rotator .inner {
-  display: flex;
-  flex-direction: column;
-  animation: scroll 6s infinite;
-}
-
-.vertical-text-rotator .inner div {
-  height: 32px;
-  display: flex;
-  align-items: center;
-  font-size: 1.1rem;
-  font-weight: 500;
-}
-  .navbar-container {
- 
-  display: flex;
-  justify-content: center;
- 
- position: fixed; 
-  
-  /* فاصله از سقف که همیشه حفظ می‌شود */
-  top: 20px; 
-  
-  /* تراز کردن در مرکز افقی */
-  left: 50%;
-  transform: translateX(-50%);
-  
-  /* عرض و لایه‌بندی */
-  width: 100%;
- 
-  z-index: 1000;
-  
-  /* حذف محدودیت کلیک برای لایه‌های زیرین */
-  pointer-events: none;
-}
-
-.navbar-rect {
-  pointer-events: auto;
-  width: 96%;
-  max-width: 1800px;
-  height: 50px;
-  display: flex;
-  align-items: center;
-  /* تغییر اصلی: حالا همه چیز به سمت راست (لوگو) می‌چسبد */
-  justify-content: flex-start; 
-  padding: 0 50px;
-  
-  background: rgba(17, 22, 29, 0.75);
-  backdrop-filter: blur(15px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
-  /* برای رعایت جهت فارسی */
-  direction: rtl; 
-}
-
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  /* ایجاد فاصله بین لوگو و شروع منوها */
-  margin-left: 60px; 
-}
-
-.brand-name {
-  font-weight: bold;
-  font-size: 18px;
-  color: #fff;
-}
-
-.nav-logo img {
-  width: 30px;
-  height: 30px;
-}
-
-.nav-links {
-  display: flex;
-  list-style: none;
-  gap: 30px; /* فاصله بین خودِ نوشته‌ها */
-  margin: 0;
-  padding: 0;
-  flex-grow: 1; /* این باعث می‌شود فضای خالی به سمت چپ منتقل شود */
-}
-
-.nav-links li {
-  color: #ccc;
-  font-size: 14px;
-  cursor: pointer;
-  transition: 0.3s;
-}
-
-.nav-links li:hover {
-  color: #00d8ff; /* تغییر رنگ در هاور شبیه تم سایتت */
-}
-
-.nav-left {
-  margin-right: auto; /* این بخش را به خارجی‌ترین سمت چپ هل می‌دهد */
-  color: #fff;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-/* ریسپانسیو برای موبایل */
-@media (max-width: 768px) {
-  .nav-links { display: none; } /* در موبایل منو مخفی بشه */
-  .navbar-rect { width: 95%; }
-}
-
-@keyframes scroll {
-  0%   { transform: translateY(0); }
-  30%  { transform: translateY(-32px); }   /* متن دوم */
-  60%  { transform: translateY(-64px); }   /* متن سوم */
-  99%  { transform: translateY(-64px); }   /* نگه‌داشتن */
-  100% { transform: translateY(0); }       /* ریست ناگهانی */
-}
-
-
-/* ریسپانسیو ساده */
-@media (max-width: 768px) {
-  .stats-inner {
-    flex-direction: column;
-  }
-  .stats-left {
-    grid-template-columns: 1fr;
-  }
-}
-
-
-@keyframes spinSmooth {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* برای موبایل */
-@media (max-width: 768px) {
-  .circle-container {
-    width: 200px;
-    height: 200px;
-  }
-  .circle-char {
-    height: 90px;
-    font-size: 13px;
-  }
-}
-
-     
       `}</style>
-    </main>
+    </div>
+  );
+}
+
+// ==========================================
+// 4. MAIN PAGE ENGINE
+// ==========================================
+
+export default function SeniorWebCorePage() {
+  const [titleIndex, setTitleIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTitleIndex((prev) => (prev + 1) % SITE_DATA.hero.titles.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, []);
+
+
+
+
+  return (
+    <div className="bg-[#0b1014] text-white font-sans min-h-screen overflow-x-hidden text-right selection:bg-cyan-500/30" dir="rtl">
+      
+      {/* 1. Navbar Layer */}
+      <Navbar navigation={SITE_DATA.navigation} />
+
+
+      {/* 2. Hero Layer */}
+   <HeroSection
+  hero={SITE_DATA.hero}
+  titleIndex={titleIndex}
+/>
+
+
+      {/* 3. Stats Layer */}
+           {/* 3. Stats Layer */}
+     <StatsSection stats={SITE_DATA.stats} />
+
+
+      {/* 4. Services Layer */}
+      <ServicesSection services={SITE_DATA.services} />
+
+
+      {/* 5. Products Layer (اضافه شده) */}
+      <ProductsSection products={SITE_DATA.products} />
+
+
+<CoursesSliderView
+  courses={[
+    {
+      title: "دوره رایگان پایتون - مقدماتی تا پیشرفته",
+      description: "این دوره آموزش جامع پایتون از پایه تا پیشرفته است...",
+      price: "0 تومان",
+      image: "https://webcore.ir/fa/img/p1.jpg"
+    },
+    {
+      title: "دوره اسکرچ - برنامه نویسی کودکان",
+      description: "آموزش برنامه نویسی با Scratch برای کودکان...",
+      price: "500,000 تومان",
+      image: "https://webcore.ir/fa/img/p2.jpg"
+    },
+    {
+      title: "هوش مصنوعی برای مدیران",
+      description: "آموزش تصمیم‌گیری مبتنی بر AI...",
+      price: "750,000 تومان",
+      image: "https://webcore.ir/fa/img/p3.jpg"
+    },
+    {
+      title: "دوره رایگان پایتون - پیشرفته",
+      description: "نسخه دوم دوره با سطح بالاتر...",
+      price: "0 تومان",
+      image: "https://webcore.ir/fa/img/p4.jpg"
+    },
+  ]}
+/>
+
+      <footer className="py-20 text-center opacity-20 text-[10px] tracking-[1.5em] border-t border-white/5">
+        {SITE_DATA.branding.name} {SITE_DATA.branding.year}
+      </footer>
+
+      <style jsx global>{`
+        .swiper-wrapper { transition-timing-function: linear !important; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        
+      `}</style>
+    </div>
   );
 }
