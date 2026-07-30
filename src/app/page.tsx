@@ -1,13 +1,13 @@
 "use client";
 
-/* React */
+
 import { useState, useEffect, useMemo, memo, useRef } from "react";
+import { Navbar, Button } from "@/component/componenet";
 
 /* Swiper */
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, FreeMode, Autoplay } from "swiper/modules";
 
-/* Swiper styles */
 import "swiper/css";
 import "swiper/css/navigation";
 
@@ -31,7 +31,7 @@ interface SiteConfig {
 }
 
 // ==========================================
-// 2. CONFIGURATION OBJECT (تنها منبع تغییرات)
+// 2. CONFIGURATION OBJECT 
 // ==========================================
 const SITE_DATA: SiteConfig = {
   branding: { name: "WEBCORE", year: "2026" },
@@ -61,55 +61,8 @@ const SITE_DATA: SiteConfig = {
     { value: "+۴۰۰", label: "اعضای خانواده" },
   ]
 };
-/* =============================
-   NAVBAR (Senior-Level, No UI Change)
-============================= */
 
 
-interface NavLinksProps {
-  items: NavItem[];
-}
-
-interface NavbarProps {
-  navigation: NavItem[];
-}
-
-const NavLinks = memo(function NavLinks({ items }: NavLinksProps) {
-  return (
-    <div className="flex items-center gap-6 text-[13px] font-medium text-slate-300">
-      {items.map((link) => (
-        <a
-          key={link.label}
-          href={link.href}
-          className="hover:text-cyan-400 transition-colors"
-        >
-          {link.label}
-        </a>
-      ))}
-    </div>
-  );
-});
-
-const NavLogoButton = memo(function NavLogoButton() {
-  return (
-    <button className="w-10 h-10 bg-cyan-500 rounded-xl flex items-center justify-center shadow-lg active:scale-95 transition-transform">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2.5">
-        <path d="M12 2l9 5v10l-9 5-9-5V7l9-5z" />
-      </svg>
-    </button>
-  );
-});
-
-export const Navbar = memo(function Navbar({ navigation }: NavbarProps) {
-  return (
-    <nav className="fixed top-6 left-1/2 -translate-x-1/2 w-[90%] max-w-6xl z-[100]">
-      <div className="bg-[#161b22]/80 backdrop-blur-md border border-white/5 h-16 rounded-2xl flex items-center justify-between px-8 shadow-2xl">
-        <NavLinks items={navigation} />
-        <NavLogoButton />
-      </div>
-    </nav>
-  );
-});
 // ================= HERO SECTION 111=================
 interface HeroSectionProps {
   hero: SiteConfig["hero"];
@@ -146,8 +99,13 @@ function HeroSection({ hero, titleIndex }: HeroSectionProps) {
                 {t}
               </span>
             ))}
+           
+
           </div>
         </div>
+        <div className="mt-8">
+    <Button label="شروع کنید" showIcon />
+  </div>
       </h1>
 
       <p className="mt-8 text-slate-400 text-sm max-w-2xl leading-8">
@@ -272,20 +230,21 @@ const ServicesSection = memo(function ServicesSection({ services }: ServicesSect
   );
 });
 // ================= PRODUCTS SECTION =================
+
 interface ProductsSectionProps {
   products: SiteConfig["products"];
 }
 
 const ProductsSection = memo(function ProductsSection({ products }: ProductsSectionProps) {
   return (
-    <section className="py-32 border-t border-white/5 bg-[#0b1014]">
-      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-start px-10 gap-20">
+    <section className="py-24 md:py-32 border-t border-white/5 bg-[#0b1014]">
+      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-start px-6 md:px-10 gap-16 lg:gap-20">
         
         {/* Right Content */}
         <div className="w-full lg:w-1/2 order-1 text-right">
           <div className="w-12 h-1.5 bg-cyan-400 mb-8" />
 
-          <h2 className="text-4xl font-black mb-8 leading-tight">
+          <h2 className="text-3xl md:text-4xl font-black mb-8 leading-tight">
             محصولات <br /> هسته وب
           </h2>
 
@@ -293,30 +252,96 @@ const ProductsSection = memo(function ProductsSection({ products }: ProductsSect
             محصولاتی که به طور عمومی به فروش می‌رسند.
           </p>
 
-          <button className="px-12 py-4 border border-white/10 rounded-full text-sm font-bold hover:bg-white/5 transition-all">
+          <button className="px-12 py-4 border border-white/10 rounded-full text-sm font-bold hover:bg-white/5 hover:border-white/20 transition-all">
             مشاهده همه محصولات
           </button>
         </div>
 
         {/* Left Grid */}
-        <div className="w-full lg:w-1/2 order-2 grid grid-cols-2 gap-6">
+        <div className="w-full lg:w-1/2 order-2 grid grid-cols-2 gap-4 md:gap-6">
           {products.map((p) => (
             <div key={p.title} className="group cursor-pointer">
               
-              <div className="aspect-square bg-[#11161d] border border-white/5 rounded-[40px] overflow-hidden flex items-center justify-center p-8 group-hover:border-cyan-400/20 shadow-xl transition-all relative">
+              <div className="
+                aspect-square 
+                bg-[#11161d] 
+                border border-white/5 
+                rounded-[32px] md:rounded-[40px] 
+                overflow-hidden 
+                flex items-center justify-center 
+                p-6 md:p-8 
+                group-hover:border-cyan-400/20 
+                shadow-xl 
+                transition-all duration-300
+                relative
+              ">
                 
+                {/* Image */}
                 <img
                   src={p.image}
                   alt={p.title}
-                  className="max-w-full max-h-full object-contain group-hover:scale-110 transition-transform duration-700"
+                  className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-700 ease-out"
+                  loading="lazy"
                 />
 
-                <div className="absolute inset-0 bg-gradient-to-tr from-cyan-400/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
+                {/* Dark Gradient Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-transparent opacity-80 group-hover:opacity-100 transition-opacity pointer-events-none" />
 
-              <p className="mt-4 text-[12px] text-slate-500 font-bold pr-2">
-                {p.title}
-              </p>
+                {/* Title Box (Bottom-Left Corner) */}
+                <div className="
+                  absolute 
+                  bottom-0 
+                  left-0 
+                  bg-[#0f1419]/80 
+                  backdrop-blur-md 
+                  border-t border-r border-white/10 
+                  px-4 
+                  py-2.5 
+                  rounded-tr-2xl
+                  flex 
+                  items-center
+                  pointer-events-none
+                  max-w-[85%]
+                  z-10
+                ">
+                 
+                  <div className="relative flex items-center w-full h-full">
+                    
+                    <span className="text-[11px] md:text-xs text-slate-200 font-bold truncate pl-2">
+                      {p.title}
+                    </span>
+
+                    
+                    <div className="
+                      absolute
+                      -top-5
+                      -right-6
+                      w-6
+                      h-6
+                      bg-cyan-500
+                      rounded-full
+                      flex
+                      items-center
+                      justify-center
+                      text-black
+                      text-[10px]
+                      font-bold
+                      shadow-lg
+                      opacity-0
+                      scale-75
+                      group-hover:opacity-100
+                      group-hover:scale-100
+                      transition-all
+                      duration-300
+                      ease-out
+                    ">
+                      ↗
+                    </div>
+
+                  </div>
+                </div>
+
+              </div>
 
             </div>
           ))}
@@ -326,8 +351,6 @@ const ProductsSection = memo(function ProductsSection({ products }: ProductsSect
     </section>
   );
 });
-
-
 // ==========================================
 // 3. ATOMIC COMPONENTS
 // ==========================================
@@ -635,7 +658,7 @@ export default function SeniorWebCorePage() {
 
       {/* 4. Services Layer */}
       <ServicesSection services={SITE_DATA.services} />
-
+  
 
       {/* 5. Products Layer (اضافه شده) */}
       <ProductsSection products={SITE_DATA.products} />
